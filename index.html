@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 - Градиентное приключение</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(45deg, #FFD700, #FFA500, #FF6347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .score-container {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+        
+        .score-box {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 10px 20px;
+            border-radius: 10px;
+            min-width: 120px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .score-title {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+        
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 10px;
+            margin: 0 auto;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+        }
+        
+        .grid-cell {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+        
+        .tile {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.5rem;
+            transition: all 0.15s ease;
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Градиентная палитра для плиток */
+        .tile-2 { 
+            background: linear-gradient(135deg, #FF9A9E 0%, #FAD0C4 100%);
+            color: #776e65; 
+        }
+        .tile-4 { 
+            background: linear-gradient(135deg, #A1C4FD 0%, #C2E9FB 100%);
+            color: #776e65; 
+        }
+        .tile-8 { 
+            background: linear-gradient(135deg, #FFECD2 0%, #FCB69F 100%);
+            color: #f9f6f2; 
+        }
+        .tile-16 { 
+            background: linear-gradient(135deg, #84FAB0 0%, #8FD3F4 100%);
+            color: #f9f6f2; 
+        }
+        .tile-32 { 
+            background: linear-gradient(135deg, #D4FC79 0%, #96E6A1 100%);
+            color: #776e65; 
+        }
+        .tile-64 { 
+            background: linear-gradient(135deg, #F6D365 0%, #FDA085 100%);
+            color: #f9f6f2; 
+        }
+        .tile-128 { 
+            background: linear-gradient(135deg, #E0C3FC 0%, #8EC5FC 100%);
+            color: #f9f6f2; 
+            font-size: 1.2rem; 
+        }
+        .tile-256 { 
+            background: linear-gradient(135deg, #F093FB 0%, #F5576C 100%);
+            color: #f9f6f2; 
+            font-size: 1.2rem; 
+        }
+        .tile-512 { 
+            background: linear-gradient(135deg, #4FACFE 0%, #00F2FE 100%);
+            color: #f9f6f2; 
+            font-size: 1.2rem; 
+        }
+        .tile-1024 { 
+            background: linear-gradient(135deg, #43E97B 0%, #38F9D7 100%);
+            color: #f9f6f2; 
+            font-size: 1rem; 
+        }
+        .tile-2048 { 
+            background: linear-gradient(135deg, #FA709A 0%, #FEE140 100%);
+            color: #f9f6f2; 
+            font-size: 1rem; 
+        }
+        
+        .game-message {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            border-radius: 15px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .game-message p {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #FFD700, #FFA500, #FF6347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .restart-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #f9f6f2;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .restart-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #FFD700;
+        }
+        
+        @media (max-width: 500px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .score-box {
+                min-width: 100px;
+                padding: 8px 15px;
+            }
+            
+            .score-value {
+                font-size: 1.2rem;
+            }
+            
+            .tile {
+                font-size: 1.2rem;
+            }
+            
+            .tile-128, .tile-256, .tile-512 {
+                font-size: 1rem;
+            }
+            
+            .tile-1024, .tile-2048 {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>2048 Градиент</h1>
+        
+        <div class="score-container">
+            <div class="score-box">
+                <div class="score-title">СЧЕТ</div>
+                <div class="score-value" id="score">0</div>
+            </div>
+            <div class="score-box">
+                <div class="score-title">ЛУЧШИЙ</div>
+                <div class="score-value" id="best-score">0</div>
+            </div>
+        </div>
+        
+        <div class="game-container">
+            <div class="grid" id="grid">
+                <!-- Grid cells will be generated by JavaScript -->
+            </div>
+            <div class="game-message" id="game-message">
+                <p id="message-text"></p>
+                <button class="restart-button" id="restart-button">Играть снова</button>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>Как играть:</h3>
+            <p>Используйте стрелки на клавиатуре или свайпы для перемещения плиток. Когда две плитки с одинаковым числом соприкасаются, они сливаются в одну с суммой чисел! Получите плитку 2048, чтобы выиграть.</p>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+        
+        // Игровые переменные
+        let grid = [];
+        let score = 0;
+        let bestScore = localStorage.getItem('bestScore') || 0;
+        let gameOver = false;
+        let gameWon = false;
+        let size = 4;
+        
+        // Элементы DOM
+        const gridElement = document.getElementById('grid');
+        const scoreElement = document.getElementById('score');
+        const bestScoreElement = document.getElementById('best-score');
+        const gameMessage = document.getElementById('game-message');
+        const messageText = document.getElementById('message-text');
+        const restartButton = document.getElementById('restart-button');
+        
+        // Инициализация игры
+        function initGame() {
+            createGrid();
+            resetGame();
+            updateBestScore();
+            
+            // Обработчики событий
+            document.addEventListener('keydown', handleKeyPress);
+            restartButton.addEventListener('click', resetGame);
+            
+            // Обработчики свайпов для мобильных устройств
+            let touchStartX, touchStartY, touchEndX, touchEndY;
+            
+            document.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].screenX;
+                touchStartY = e.changedTouches[0].screenY;
+            });
+            
+            document.addEventListener('touchend', e => {
+                touchEndX = e.changedTouches[0].screenX;
+                touchEndY = e.changedTouches[0].screenY;
+                handleSwipe();
+            });
+        }
+        
+        // Создание игрового поля
+        function createGrid() {
+            gridElement.innerHTML = '';
+            
+            for (let row = 0; row < size; row++) {
+                grid[row] = [];
+                for (let col = 0; col < size; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    gridElement.appendChild(cell);
+                    grid[row][col] = null;
+                }
+            }
+        }
+        
+        // Сброс игры
+        function resetGame() {
+            // Очистка поля
+            for (let row = 0; row < size; row++) {
+                for (let col = 0; col < size; col++) {
+                    grid[row][col] = null;
+                }
+            }
+            
+            // Удаление всех плиток
+            document.querySelectorAll('.tile').forEach(tile => tile.remove());
+            
+            // Сброс состояния игры
+            score = 0;
+            gameOver = false;
+            gameWon = false;
+            updateScore();
+            hideMessage();
+            
+            // Добавление двух начальных плиток
+            addRandomTile();
+            addRandomTile();
+        }
+        
+        // Добавление случайной плитки
+        function addRandomTile() {
+            const emptyCells = [];
+            
+            // Поиск пустых ячеек
+            for (let row = 0; row < size; row++) {
+                for (let col = 0; col < size; col++) {
+                    if (grid[row][col] === null) {
+                        emptyCells.push({ row, col });
+                    }
+                }
+            }
+            
+            if (emptyCells.length > 0) {
+                // Выбор случайной пустой ячейки
+                const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                
+                // Создание плитки (90% шанс на 2, 10% на 4)
+                const value = Math.random() < 0.9 ? 2 : 4;
+                
+                // Добавление плитки в сетку
+                grid[randomCell.row][randomCell.col] = value;
+                
+                // Создание визуальной плитки
+                createTileElement(randomCell.row, randomCell.col, value);
+            }
+        }
+        
+        // Создание элемента плитки
+        function createTileElement(row, col, value) {
+            const tile = document.createElement('div');
+            tile.className = `tile tile-${value}`;
+            tile.textContent = value;
+            tile.dataset.row = row;
+            tile.dataset.col = col;
+            
+            // Позиционирование плитки
+            updateTilePosition(tile, row, col);
+            
+            // Анимация появления
+            tile.style.transform = 'scale(0)';
+            setTimeout(() => {
+                tile.style.transform = 'scale(1)';
+            }, 50);
+            
+            document.querySelector('.game-container').appendChild(tile);
+        }
+        
+        // Обновление позиции плитки
+        function updateTilePosition(tile, row, col) {
+            const cellSize = gridElement.offsetWidth / size;
+            const offset = 10; // Отступ между ячейками
+            
+            tile.style.width = `${cellSize - offset}px`;
+            tile.style.height = `${cellSize - offset}px`;
+            tile.style.left = `${col * cellSize + offset/2}px`;
+            tile.style.top = `${row * cellSize + offset/2}px`;
+        }
+        
+        // Обработка нажатий клавиш
+        function handleKeyPress(e) {
+            if (gameOver) return;
+            
+            let moved = false;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                    moved = moveTiles('up');
+                    break;
+                case 'ArrowDown':
+                    moved = moveTiles('down');
+                    break;
+                case 'ArrowLeft':
+                    moved = moveTiles('left');
+                    break;
+                case 'ArrowRight':
+                    moved = moveTiles('right');
+                    break;
+                default:
+                    return; // Игнорируем другие клавиши
+            }
+            
+            if (moved) {
+                addRandomTile();
+                checkGameStatus();
+            }
+        }
+        
+        // Обработка свайпов
+        function handleSwipe() {
+            if (gameOver) return;
+            
+            const diffX = touchEndX - touchStartX;
+            const diffY = touchEndY - touchStartY;
+            let moved = false;
+            
+            // Определение направления свайпа
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                // Горизонтальный свайп
+                if (Math.abs(diffX) > 30) {
+                    if (diffX > 0) {
+                        moved = moveTiles('right');
+                    } else {
+                        moved = moveTiles('left');
+                    }
+                }
+            } else {
+                // Вертикальный свайп
+                if (Math.abs(diffY) > 30) {
+                    if (diffY > 0) {
+                        moved = moveTiles('down');
+                    } else {
+                        moved = moveTiles('up');
+                    }
+                }
+            }
+            
+            if (moved) {
+                addRandomTile();
+                checkGameStatus();
+            }
+        }
+        
+        // Перемещение плиток
+        function moveTiles(direction) {
+            let moved = false;
+            
+            // Создаем копию сетки для проверки изменений
+            const originalGrid = JSON.parse(JSON.stringify(grid));
+            
+            // В зависимости от направления, обрабатываем ряды или колонки
+            switch(direction) {
+                case 'up':
+                    for (let col = 0; col < size; col++) {
+                        const column = [];
+                        for (let row = 0; row < size; row++) {
+                            column.push(grid[row][col]);
+                        }
+                        const newColumn = processLine(column);
+                        for (let row = 0; row < size; row++) {
+                            grid[row][col] = newColumn[row];
+                        }
+                    }
+                    break;
+                case 'down':
+                    for (let col = 0; col < size; col++) {
+                        const column = [];
+                        for (let row = size - 1; row >= 0; row--) {
+                            column.push(grid[row][col]);
+                        }
+                        const newColumn = processLine(column);
+                        for (let row = 0; row < size; row++) {
+                            grid[size - 1 - row][col] = newColumn[row];
+                        }
+                    }
+                    break;
+                case 'left':
+                    for (let row = 0; row < size; row++) {
+                        grid[row] = processLine(grid[row]);
+                    }
+                    break;
+                case 'right':
+                    for (let row = 0; row < size; row++) {
+                        const reversed = [...grid[row]].reverse();
+                        const processed = processLine(reversed);
+                        grid[row] = processed.reverse();
+                    }
+                    break;
+            }
+            
+            // Проверяем, изменилась ли сетка
+            moved = !arraysEqual(originalGrid, grid);
+            
+            if (moved) {
+                updateTilesVisual();
+            }
+            
+            return moved;
+        }
+        
+        // Обработка линии (ряда или колонки)
+        function processLine(line) {
+            // Удаляем нули (пустые ячейки)
+            let filtered = line.filter(cell => cell !== null);
+            
+            // Объединяем соседние одинаковые числа
+            for (let i = 0; i < filtered.length - 1; i++) {
+                if (filtered[i] === filtered[i + 1]) {
+                    filtered[i] *= 2;
+                    score += filtered[i];
+                    filtered.splice(i + 1, 1);
+                }
+            }
+            
+            // Добавляем нули в конец
+            while (filtered.length < size) {
+                filtered.push(null);
+            }
+            
+            return filtered;
+        }
+        
+        // Проверка равенства двух массивов
+        function arraysEqual(a, b) {
+            for (let i = 0; i < a.length; i++) {
+                for (let j = 0; j < a[i].length; j++) {
+                    if (a[i][j] !== b[i][j]) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        
+        // Обновление визуального представления плиток
+        function updateTilesVisual() {
+            // Удаляем все существующие плитки
+            document.querySelectorAll('.tile').forEach(tile => tile.remove());
+            
+            // Создаем новые плитки на основе сетки
+            for (let row = 0; row < size; row++) {
+                for (let col = 0; col < size; col++) {
+                    if (grid[row][col] !== null) {
+                        createTileElement(row, col, grid[row][col]);
+                    }
+                }
+            }
+            
+            updateScore();
+        }
+        
+        // Обновление счета
+        function updateScore() {
+            scoreElement.textContent = score;
+            
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('bestScore', bestScore);
+                updateBestScore();
+            }
+        }
+        
+        // Обновление лучшего счета
+        function updateBestScore() {
+            bestScoreElement.textContent = bestScore;
+        }
+        
+        // Проверка статуса игры
+        function checkGameStatus() {
+            // Проверка на победу
+            if (!gameWon) {
+                for (let row = 0; row < size; row++) {
+                    for (let col = 0; col < size; col++) {
+                        if (grid[row][col] === 2048) {
+                            gameWon = true;
+                            showMessage('Вы выиграли!');
+                            return;
+                        }
+                    }
+                }
+            }
+            
+            // Проверка на проигрыш
+            let hasEmptyCell = false;
+            let hasPossibleMove = false;
+            
+            for (let row = 0; row < size; row++) {
+                for (let col = 0; col < size; col++) {
+                    // Проверяем пустые ячейки
+                    if (grid[row][col] === null) {
+                        hasEmptyCell = true;
+                    }
+                    
+                    // Проверяем возможные ходы
+                    if (row < size - 1 && grid[row][col] === grid[row + 1][col]) {
+                        hasPossibleMove = true;
+                    }
+                    if (col < size - 1 && grid[row][col] === grid[row][col + 1]) {
+                        hasPossibleMove = true;
+                    }
+                }
+            }
+            
+            if (!hasEmptyCell && !hasPossibleMove) {
+                gameOver = true;
+                showMessage('Игра окончена!');
+            }
+        }
+        
+        // Показать сообщение
+        function showMessage(text) {
+            messageText.textContent = text;
+            gameMessage.style.display = 'flex';
+        }
+        
+        // Скрыть сообщение
+        function hideMessage() {
+            gameMessage.style.display = 'none';
+        }
+        
+        // Запуск игры при загрузке страницы
+        window.addEventListener('load', initGame);
+        
+        // Адаптация к изменению размера экрана
+        window.addEventListener('resize', () => {
+            document.querySelectorAll('.tile').forEach(tile => {
+                const row = parseInt(tile.dataset.row);
+                const col = parseInt(tile.dataset.col);
+                updateTilePosition(tile, row, col);
+            });
+        });
+    </script>
+</body>
+</html>
